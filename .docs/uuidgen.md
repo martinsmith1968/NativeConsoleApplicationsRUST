@@ -82,6 +82,7 @@ Options:
   -o, --output-template <OUTPUT_TEMPLATE>  The template to use when writing the output [default: {uuid}]
   -y, --copy                               Copy the generated value(s) to the clipboard
   -6, --guid-v6-seed <GUID_V6_SEED>        The seed to use when generating a v6 Guid (6 values) [default: 1,2,3,4,5,6]
+  -x, --text <TEXT>                        Generate a deterministic value from this text (MD5 based); the same text always gives the same value
   -h, --help                               Print help [alias: -?]
   -V, --version                            Print version [alias: -!]
 
@@ -94,6 +95,7 @@ Examples:
   uuidgen --count 5
   uuidgen --count 3 --uppercase
   uuidgen --uuid-type nanoid
+  uuidgen --text "some text"
   uuidgen --count 3 --copy
   uuidgen --count 5 --output-template "{sequence}: {uuid}"
 ```

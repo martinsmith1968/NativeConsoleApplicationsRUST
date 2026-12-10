@@ -747,6 +747,7 @@ fn test_end_to_end_v4_simple() {
         output_template: "{uuid}".to_string(),
         copy: false,
         guid_v6_seed: [1, 2, 3, 4, 5, 6],
+        text: None,
         standard: Default::default(),
     };
 
@@ -774,6 +775,7 @@ fn test_end_to_end_v6_with_seed() {
         output_template: "{uuid}".to_string(),
         copy: false,
         guid_v6_seed: [100, 101, 102, 103, 104, 105],
+        text: None,
         standard: Default::default(),
     };
 
@@ -796,6 +798,7 @@ fn test_end_to_end_nanoid_generation() {
         output_template: "{uuid}".to_string(),
         copy: false,
         guid_v6_seed: [1, 2, 3, 4, 5, 6],
+        text: None,
         standard: Default::default(),
     };
 
@@ -822,6 +825,7 @@ fn test_end_to_end_template_with_sequence() {
         output_template: "ID-{sequence}-{uuid}".to_string(),
         copy: false,
         guid_v6_seed: [1, 2, 3, 4, 5, 6],
+        text: None,
         standard: Default::default(),
     };
 
@@ -882,6 +886,7 @@ fn test_end_to_end_full_pipeline_uppercase_no_dashes_template() {
         output_template: "PREFIX-{uuid}-SUFFIX".to_string(),
         copy: false,
         guid_v6_seed: [1, 2, 3, 4, 5, 6],
+        text: None,
         standard: Default::default(),
     };
 
@@ -921,4 +926,22 @@ fn test_validate_output_template_accepts_placeholders() {
 fn test_validate_output_template_rejects_unknown_placeholder() {
     assert!(validate_output_template("{invalid}").is_err());
     assert!(validate_output_template("UUID: {uuid").is_err());
+}
+
+// ===== Deterministic (text) Tests =====
+
+#[test]
+fn test_guid_from_text_is_deterministic() {
+    let a = generate_guid_from_text("hello");
+    assert_eq!(a, generate_guid_from_text("hello"));
+    assert_ne!(a, generate_guid_from_text("world"));
+    assert_eq!(a.get_version_num(), 3);
+}
+
+#[test]
+fn test_nanoid_from_text_is_deterministic() {
+    let a = generate_nanoid_from_text("hello", 40);
+    assert_eq!(a.len(), 40);
+    assert_eq!(a, generate_nanoid_from_text("hello", 40));
+    assert_ne!(a, generate_nanoid_from_text("world", 40));
 }

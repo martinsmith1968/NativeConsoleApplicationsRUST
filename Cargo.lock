@@ -1552,6 +1552,7 @@ dependencies = [
  "build-support",
  "clap",
  "cli-support",
+ "md5",
  "nanoid",
  "predicates",
  "regex",

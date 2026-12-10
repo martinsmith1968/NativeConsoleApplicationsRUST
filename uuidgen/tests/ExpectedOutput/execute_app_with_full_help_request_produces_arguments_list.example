@@ -45,6 +45,10 @@ Options:
           
           [default: 1,2,3,4,5,6]
 
+  -x, --text <TEXT>
+          Generate a deterministic value from this text (MD5 based); the same text always gives the
+          same value
+
   -h, --help
           Print help
           
@@ -64,5 +68,6 @@ Examples:
   uuidgen --count 5
   uuidgen --count 3 --uppercase
   uuidgen --uuid-type nanoid
+  uuidgen --text "some text"
   uuidgen --count 3 --copy
   uuidgen --count 5 --output-template "{sequence}: {uuid}"

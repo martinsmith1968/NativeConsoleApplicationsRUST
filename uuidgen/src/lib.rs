@@ -34,7 +34,7 @@ enum UUIDType {
     about = cli_support::banner!(),
     long_about = cli_support::banner!(),
     author,
-    after_help = "NOTE:\noutput-template supports: {uuid}, {sequence} dynamic values\n(See also : https://github.com/vitiral/strfmt)\n\nExamples:\n  uuidgen\n  uuidgen --count 5\n  uuidgen --count 3 --uppercase\n  uuidgen --uuid-type nanoid\n  uuidgen --count 3 --copy\n  uuidgen --count 5 --output-template \"{sequence}: {uuid}\""
+    after_help = "NOTE:\noutput-template supports: {uuid}, {sequence} dynamic values\n(See also : https://github.com/vitiral/strfmt)\n\nExamples:\n  uuidgen\n  uuidgen --count 5\n  uuidgen --count 3 --uppercase\n  uuidgen --uuid-type nanoid\n  uuidgen --text \"some text\"\n  uuidgen --count 3 --copy\n  uuidgen --count 5 --output-template \"{sequence}: {uuid}\""
 )]
 pub struct Args {
     /// Number of times to generate
@@ -77,6 +77,10 @@ pub struct Args {
         value_parser = parse_v6_seed
     )]
     guid_v6_seed: UuidSeed,
+
+    /// Generate a deterministic value from this text (MD5 based); the same text always gives the same value
+    #[arg(short = 'x', long)]
+    text: Option<String>,
 
     #[command(flatten)]
     standard: cli_support::StandardArgs,
@@ -176,10 +180,16 @@ fn generate_uuid(args: &Args) -> String {
                 v6_seed: args.guid_v6_seed,
             };
 
-            let uuid = generate_guid(generate_options);
+            let uuid = match &args.text {
+                Some(text) => generate_guid_from_text(text),
+                None => generate_guid(generate_options),
+            };
             format_guid(&uuid, &format_options)
         }
-        UUIDType::NanoId => generate_nanoid(args.nanoid_length),
+        UUIDType::NanoId => match &args.text {
+            Some(text) => generate_nanoid_from_text(text, args.nanoid_length),
+            None => generate_nanoid(args.nanoid_length),
+        },
     }
 }
 
@@ -189,6 +199,30 @@ fn generate_guid(options: GuidGenerateOptions) -> Uuid {
         GuidVersionType::V7 => Uuid::now_v7(),
         GuidVersionType::V4 => Uuid::new_v4(),
     }
+}
+
+/// Deterministic GUID: the MD5 hash of the text (16 bytes) with version 3 / RFC 4122 variant bits applied.
+fn generate_guid_from_text(text: &str) -> Uuid {
+    uuid::Builder::from_md5_bytes(md5::compute(text).0).into_uuid()
+}
+
+/// Deterministic NanoId: random bytes are replaced by a stream of MD5 hashes of the text and a block counter.
+fn generate_nanoid_from_text(text: &str, nanoid_length: usize) -> String {
+    let mut block: u32 = 0;
+    let random = |size: usize| -> Vec<u8> {
+        let mut bytes = Vec::with_capacity(size + 16);
+        while bytes.len() < size {
+            let mut context = md5::Context::new();
+            context.consume(text.as_bytes());
+            context.consume(block.to_le_bytes());
+            bytes.extend_from_slice(&context.finalize().0);
+            block += 1;
+        }
+        bytes.truncate(size);
+        bytes
+    };
+
+    nanoid::format(random, &nanoid::alphabet::SAFE, nanoid_length)
 }
 
 fn generate_nanoid(nanoid_length: usize) -> String {
